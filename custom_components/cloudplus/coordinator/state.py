@@ -458,14 +458,14 @@ class CoordinatorStateMixin:
         """True when the camera reports a treat-dispenser setting."""
         return self.has_iot_code(PET_THROW_WARNING) or self.has_iot_code(PET_FEED_2)
 
-    def send_command(self, code: int | str, value: str) -> bool:
+    def send_command(self, code: int | str, value: str | int) -> bool:
         """Send an action command (codes 800-899) straight to the camera."""
         api = self._api
         if api is None:
             return False
         return api.send_device_command(self._sn_num, code, value)
 
-    def pet_feed(self, value: str = PET_FEED_VALUE) -> bool:
+    def pet_feed(self, value: str | int = PET_FEED_VALUE) -> bool:
         """Toss a treat now (manual feed)."""
         return self.send_command(PET_FEED, value)
 

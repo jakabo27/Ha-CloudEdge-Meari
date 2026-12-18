@@ -984,13 +984,16 @@ class MeariApiClient:
         )
         return "errid" not in resp
 
-    def send_device_command(self, sn_num: str, code: int | str, value: str) -> bool:
+    def send_device_command(self, sn_num: str, code: int | str, value: str | int) -> bool:
         """Send an action command (IoT codes 800-899) straight to the device.
 
         Like the PTZ commands this is sent WITHOUT ``target=server``, which is
-        how the official app delivers codes 800-899. *value* is passed through
-        as given: the app sends JSON text for actions, for example ``"{}"``.
+        how the official app delivers codes 800-899. A whole-number *value*
+        (``1`` or ``"1"``) is sent as a JSON number, as the official app does
+        for the treat toss (``{"845": 1}``); any other text is passed through.
         """
+        if isinstance(value, str) and value.strip().lstrip("-").isdigit():
+            value = int(value.strip())
         dev_uuid = format_sn(sn_num)
         params_payload = json.dumps(
             {"code": 100001, "action": "set", "name": "iot", "iot": {str(code): value}},

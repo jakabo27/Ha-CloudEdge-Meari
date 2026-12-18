@@ -78,9 +78,9 @@ IOT_CODE_PTZ2_START = "841"
 IOT_CODE_PTZ2_STOP = "842"
 
 # Value sent with the manual-feed action (IoT code 845, treat dispensers).
-# UNVERIFIED: the payload format has not been confirmed against the official
-# app, so the ``cloudplus.send_command`` service exists to try alternatives.
-PET_FEED_VALUE = "{}"
+# The official app sends the whole number 1 (``{"845": 1}``) after the
+# hold-to-feed button is released.
+PET_FEED_VALUE = 1
 
 # PTZ direction → (pan_speed, tilt_speed) mapping
 PTZ_DIRECTIONS: dict[str, tuple[int, int]] = {

@@ -38,6 +38,13 @@ class SendDeviceCommandTests(unittest.TestCase):
         self.assertEqual(params["action"], "set")
         self.assertEqual(decoded_params(client)["iot"], {"845": "{}"})
 
+    def test_whole_numbers_are_sent_as_json_numbers(self):
+        # The official app sends {"845": 1}, not {"845": "1"}.
+        for value in (1, "1"):
+            client = make_client()
+            client.send_device_command("ppscc1234", 845, value)
+            self.assertEqual(decoded_params(client)["iot"], {"845": 1})
+
     def test_error_reply_is_a_failure(self):
         client = make_client()
         client._openapi_get.return_value = {"errid": 7}
