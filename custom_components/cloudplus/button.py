@@ -7,7 +7,7 @@ import logging
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
@@ -24,10 +24,42 @@ async def async_setup_entry(
 ) -> None:
     """Set up CloudEdge / Meari buttons from a config entry."""
     coord: CloudEdgeMeariCoordinator = hass.data[DOMAIN][entry.entry_id]
+    entities: list[ButtonEntity] = []
     if coord.is_battery_camera:
-        async_add_entities(
+        entities.extend(
             [CloudEdgeMeariWakeButton(coord, entry), CloudEdgeMeariSleepButton(coord, entry)]
         )
+    if coord.has_pet_feeder:
+        entities.append(CloudEdgeMeariTossTreatButton(coord, entry))
+    if entities:
+        async_add_entities(entities)
+
+
+class CloudEdgeMeariTossTreatButton(CloudEdgeMeariEntity, ButtonEntity):
+    """Button to toss a treat now (treat-dispensing pet cameras)."""
+
+    _attr_name = "Toss Treat"
+    _attr_icon = "mdi:bone"
+
+    def __init__(
+        self, coordinator: CloudEdgeMeariCoordinator, entry: ConfigEntry
+    ) -> None:
+        super().__init__(coordinator, entry)
+        self._attr_unique_id = f"{coordinator.device_uuid}_pet_feed"
+
+    async def async_press(self) -> None:
+        """Dispense one treat."""
+        _LOGGER.info("Toss Treat pressed for %s", self._coordinator.device_name)
+        try:
+            ok = await self.hass.async_add_executor_job(self._coordinator.pet_feed)
+        except (OSError, RuntimeError, ValueError, KeyError) as exc:
+            raise HomeAssistantError(
+                f"Could not send the treat command to {self._coordinator.device_name}: {exc}"
+            ) from exc
+        if not ok:
+            raise HomeAssistantError(
+                f"{self._coordinator.device_name} did not accept the treat command"
+            )
 
 
 class CloudEdgeMeariWakeButton(CloudEdgeMeariEntity, ButtonEntity):

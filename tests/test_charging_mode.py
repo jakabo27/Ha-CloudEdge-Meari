@@ -38,6 +38,7 @@ def load_button() -> ModuleType:
     button_stub = ModuleType("homeassistant.components.button")
     button_stub.ButtonEntity = type("ButtonEntity", (), {})
     exceptions_stub = ModuleType("homeassistant.exceptions")
+    exceptions_stub.HomeAssistantError = type("HomeAssistantError", (Exception,), {})
     exceptions_stub.ServiceValidationError = type("ServiceValidationError", (Exception,), {})
     with patch.dict(sys.modules, {"homeassistant.components.button": button_stub,
                                   "homeassistant.exceptions": exceptions_stub}):

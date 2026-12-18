@@ -31,3 +31,32 @@ ptz:
               value: up
             - label: Down
               value: down
+
+send_command:
+  name: Send command
+  description: >-
+    Send a raw action command (IoT code 800-899) straight to the camera.
+    For experiments, for example finding the right value for code 845 (treat
+    toss) on a treat-dispensing pet camera.
+  target:
+    entity:
+      integration: cloudplus
+      domain: camera
+  fields:
+    code:
+      name: Code
+      description: IoT action code, 800 to 899.
+      required: true
+      example: 845
+      selector:
+        number:
+          min: 800
+          max: 899
+          mode: box
+    value:
+      name: Value
+      description: Value as text, usually JSON such as {} or 1.
+      required: true
+      example: "{}"
+      selector:
+        text:

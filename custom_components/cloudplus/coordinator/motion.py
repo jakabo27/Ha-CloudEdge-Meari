@@ -468,6 +468,9 @@ class MotionEventListener:
         if not event or not (
             event["is_motion"] or event["is_sound"] or event["is_doorbell"]
         ):
+            # Not an alarm we act on. Logged (debug) so unknown pushes, such as
+            # a treat toss, can be identified.
+            _LOGGER.debug("Ignored MQTT event via %s: %.400r", source, payload)
             return
 
         device_id = event["device_id"]

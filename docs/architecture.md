@@ -49,7 +49,7 @@ derived from the camera's IoT model:
 |------|------|------------|
 | `camera.py` | Live + idle MPEG-TS stream. | — |
 | `binary_sensor.py` | Motion / Awake / Charging. | — |
-| `button.py` | Wake Camera, Sleep Camera. | — |
+| `button.py` | Wake Camera, Sleep Camera. | Toss Treat (treat-dispensing pet cameras: IoT code 845, sent directly like PTZ). |
 | `event.py` | Doorbell (`ring`; doorbells only, `coordinator.is_doorbell`). | — |
 | `sensor.py` | Battery, Battery Reported, Charge Status. | Temperature, Humidity, WiFi Signal. |
 | `number.py` | Motion Timeout. | Sensitivities, intervals, brightness, volume… |

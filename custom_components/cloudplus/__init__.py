@@ -11,6 +11,8 @@ from homeassistant.config_entries import (
     SOURCE_IMPORT,
 )
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
@@ -56,6 +58,16 @@ SERVICE_PTZ_SCHEMA = vol.Schema(
     {
         vol.Required("action"): vol.In(["move", "stop"]),
         vol.Optional("argument"): vol.In(list(PTZ_DIRECTIONS.keys())),
+    },
+    extra=vol.ALLOW_EXTRA,
+)
+
+SERVICE_SEND_COMMAND = "send_command"
+# Action codes only (800-899): a typo can never reach settings such as SD format.
+SERVICE_SEND_COMMAND_SCHEMA = vol.Schema(
+    {
+        vol.Required("code"): vol.All(vol.Coerce(int), vol.Range(min=800, max=899)),
+        vol.Required("value"): cv.string,
     },
     extra=vol.ALLOW_EXTRA,
 )
@@ -395,6 +407,29 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         hass.services.async_register(
             DOMAIN, SERVICE_PTZ, _handle_ptz, schema=SERVICE_PTZ_SCHEMA
+        )
+
+        async def _handle_send_command(call: ServiceCall) -> None:
+            code = call.data["code"]
+            value = call.data["value"]
+            entity_ids = call.data.get("entity_id", [])
+            if isinstance(entity_ids, str):
+                entity_ids = [entity_ids]
+            for eid in entity_ids:
+                c = _find_coordinator(eid)
+                if c is None:
+                    _LOGGER.warning("send_command: no coordinator for %s", eid)
+                    continue
+                ok = await hass.async_add_executor_job(c.send_command, code, value)
+                _LOGGER.info("send_command %s=%r to %s: %s", code, value, eid, ok)
+                if not ok:
+                    raise HomeAssistantError(f"{eid} did not accept command {code}")
+
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE_SEND_COMMAND,
+            _handle_send_command,
+            schema=SERVICE_SEND_COMMAND_SCHEMA,
         )
 
     return True

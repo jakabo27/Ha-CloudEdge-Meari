@@ -984,6 +984,32 @@ class MeariApiClient:
         )
         return "errid" not in resp
 
+    def send_device_command(self, sn_num: str, code: int | str, value: str) -> bool:
+        """Send an action command (IoT codes 800-899) straight to the device.
+
+        Like the PTZ commands this is sent WITHOUT ``target=server``, which is
+        how the official app delivers codes 800-899. *value* is passed through
+        as given: the app sends JSON text for actions, for example ``"{}"``.
+        """
+        dev_uuid = format_sn(sn_num)
+        params_payload = json.dumps(
+            {"code": 100001, "action": "set", "name": "iot", "iot": {str(code): value}},
+            separators=(",", ":"),
+        )
+        params_b64 = base64.b64encode(params_payload.encode()).decode()
+        resp = self._openapi_get(
+            "/openapi/device/config",
+            {
+                "action": "set",
+                "params": params_b64,
+                "deviceid": dev_uuid,
+            },
+        )
+        _LOGGER.debug(
+            "Device command %s=%r for %s answered: %s", code, value, sn_num, resp
+        )
+        return "errid" not in resp
+
     def wake_device(self, sn_num: str, device_id: int) -> bool:
         """Wake a dormant camera using both OpenAPI and HTTP methods."""
         success = False

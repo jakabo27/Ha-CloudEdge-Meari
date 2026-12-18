@@ -18,6 +18,7 @@ from ..const import (
     IOT_CODE_CHARGE_STATUS,
     IOT_CODE_LAMP,
     IOT_CODE_VIDEO_ENCRYPTION,
+    PET_FEED_VALUE,
     PTZ_DIRECTIONS,
     STREAM_HOST_MODES,
 )
@@ -36,6 +37,13 @@ from ..meari_commands import (
     LED_ENABLE,
     MOTION_DET_ENABLE,
     PET_ALARM_ENABLE,
+    PET_FEED,
+    PET_FEED_2,
+    PET_FEED_CALL,
+    PET_FEED_PLAN_LIST,
+    PET_SOUND_CALL,
+    PET_SOUND_SET,
+    PET_THROW_WARNING,
     PIR_DET_ENABLE,
     RECORD_SWITCH,
     RGB_LIGHT_SWITCH,
@@ -58,6 +66,12 @@ DEVICE_STATUS_ONLINE = {"online": True, "dormancy": True, "offline": False, "not
 # account, so a read can fail with 401 because another entry (or the motion
 # listener) has just logged in. Each failed attempt logs in again before the next.
 IOT_READ_ATTEMPTS = 3
+# Treat-dispenser IoT codes whose values are safe to show in debug logs.
+_FEEDER_CODES = frozenset(
+    str(code)
+    for code in (PET_THROW_WARNING, PET_FEED_PLAN_LIST, PET_SOUND_SET, PET_FEED_CALL,
+                 PET_FEED, PET_FEED_2, PET_SOUND_CALL)
+)
 IOT_READ_RETRY_DELAY = 1.0
 # Consecutive failed reads (setup prefetch, session start, then status polls 5
 # minutes apart) before the failure is logged as a warning; until a read
@@ -439,6 +453,22 @@ class CoordinatorStateMixin:
         api = self._api
         return bool(api and not self.charging_mode and api.ptz_stop(self._sn_num))
 
+    @property
+    def has_pet_feeder(self) -> bool:
+        """True when the camera reports a treat-dispenser setting."""
+        return self.has_iot_code(PET_THROW_WARNING) or self.has_iot_code(PET_FEED_2)
+
+    def send_command(self, code: int | str, value: str) -> bool:
+        """Send an action command (codes 800-899) straight to the camera."""
+        api = self._api
+        if api is None:
+            return False
+        return api.send_device_command(self._sn_num, code, value)
+
+    def pet_feed(self, value: str = PET_FEED_VALUE) -> bool:
+        """Toss a treat now (manual feed)."""
+        return self.send_command(PET_FEED, value)
+
     def wake_camera(self) -> None:
         if self.charging_mode:
             _LOGGER.info("Wake Camera ignored for %s: Charging Mode is on", self._device_name)
@@ -642,6 +672,15 @@ class CoordinatorStateMixin:
         updated.update(values)
         if updated == self._iot_data:
             return False
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            changed = {k: v for k, v in updated.items() if self._iot_data.get(k) != v}
+            # Values only for the treat-dispenser codes: other settings (video
+            # password, Wi-Fi name, ...) must never reach the log.
+            _LOGGER.debug(
+                "IoT codes changed for %s: %s",
+                self._sn_num,
+                {k: (v if str(k) in _FEEDER_CODES else "...") for k, v in changed.items()},
+            )
         self._iot_data = updated
         return True
 
